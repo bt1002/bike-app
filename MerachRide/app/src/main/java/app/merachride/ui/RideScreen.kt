@@ -241,13 +241,16 @@ private fun Header(
             Text("Merach Ride", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             // Two status lights: green = connected, amber = connecting, red = watch missing mid-ride.
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                // The simulated bike must never pass for the real one (issue #3): say so, in amber.
                 StatusLight(
-                    label = "Bike",
-                    light = when (state) {
-                        is ConnState.Ready -> Light.ON
-                        is ConnState.Connecting -> Light.PENDING
-                        ConnState.Idle -> Light.OFF
+                    label = if (onShowSimulator != null) "Simulated bike" else "Bike",
+                    light = when {
+                        onShowSimulator != null && state !is ConnState.Idle -> Light.SIMULATED
+                        state is ConnState.Ready -> Light.ON
+                        state is ConnState.Connecting -> Light.PENDING
+                        else -> Light.OFF
                     },
+                    onClick = onShowSimulator,
                 )
                 StatusLight(
                     label = "Watch",
@@ -276,7 +279,7 @@ private fun Header(
     }
 }
 
-private enum class Light { ON, PENDING, OFF, ALERT }
+private enum class Light { ON, PENDING, OFF, ALERT, SIMULATED }
 
 /** A small "● Label" pill whose dot shows a connection's state. */
 @Composable
@@ -286,12 +289,14 @@ private fun StatusLight(label: String, light: Light, onClick: (() -> Unit)? = nu
         Light.PENDING -> PENDING_AMBER
         Light.OFF -> MaterialTheme.colorScheme.outline
         Light.ALERT -> MaterialTheme.colorScheme.error
+        Light.SIMULATED -> PENDING_AMBER
     }
     val stateWord = when (light) {
         Light.ON -> "connected"
         Light.PENDING -> "connecting"
         Light.OFF -> "not connected"
         Light.ALERT -> "not connected"
+        Light.SIMULATED -> "connected, not a real bike"
     }
     Surface(
         shape = RoundedCornerShape(50),

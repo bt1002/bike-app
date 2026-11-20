@@ -73,7 +73,9 @@ Read `MerachRide/HANDOFF.md` first. It has the current status, the discovery log
 - `report/IssueReport.kt`: pure builder for the "Report issue" link (GitHub new-issue URL with description,
   details and the log, trimmed to fit ~7.5 KB). UI in `ui/ReportIssueDialog.kt`, opened from the log sheet.
   No GitHub token in the app: the user submits in the browser.
-- `sim/`: **simulated bike for testing without hardware (debug builds only).** `BikeSimulator` (pure, tested)
+- `sim/`: **simulated bike for testing without hardware (debug builds on the emulator only;** `looksLikeEmulator`
+  hides it on real phones, because it was tapped by mistake on the user's phone, issue #3. While connected,
+  the Ride tab's Bike light reads "Simulated bike" in amber.) `BikeSimulator` (pure, tested)
   takes level commands and emits real-format `0x2AD2` packets that go through `BikeSession.onBikeData`;
   `TimeScale` speeds up the workout timer and ride recording (always 1 with the real bike).
   `BikeSession.connectSimulated()` plus `ui/SimulatorPanel` (🔧 icon). Use it in the emulator to test UI and

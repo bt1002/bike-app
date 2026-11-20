@@ -9,6 +9,7 @@ import android.bluetooth.le.ScanSettings
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
+import android.os.Build
 import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.ContextCompat
@@ -23,6 +24,7 @@ import app.merachride.protocol.ManualChangeDetector
 import app.merachride.protocol.ResistanceScale
 import app.merachride.service.RideService
 import app.merachride.sim.BikeSimulator
+import app.merachride.sim.looksLikeEmulator
 import app.merachride.sim.TimeScale
 import app.merachride.workout.WorkoutEngine
 import kotlinx.coroutines.CompletableDeferred
@@ -112,9 +114,13 @@ class BikeSession(
 
     // ---------------------------------------------------------------- simulator (debug builds)
 
-    /** True in debuggable builds, where the simulated bike is offered. */
+    /**
+     * True in debuggable builds running on the emulator, where the simulated bike is offered. Not on a
+     * real phone, even in a debug build: there it was tapped by mistake instead of the real bike (issue #3).
+     */
     val simulatorAvailable: Boolean =
-        (app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        (app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0 &&
+            looksLikeEmulator(Build.HARDWARE, Build.FINGERPRINT, Build.PRODUCT)
 
     @Volatile private var simulator: BikeSimulator? = null
     @Volatile private var simDropRequested = false
