@@ -18,6 +18,10 @@ Read `MerachRide/HANDOFF.md` first. It has the current status, the discovery log
     shows its address and `adb connect <ip:port>` reconnects it (no new pairing). The `deploy` tool installs
     on whichever device is selected in Studio (often the emulator); to target the phone explicitly, build
     `:app:assembleDebug` and `adb -s <serial> install -r app/build/outputs/apk/debug/app-debug.apk`.
+  - The user's Pixel Watch 2 can't be reached from the PC on the home Wi-Fi (timeouts; probably router
+    client isolation). If adb needs the watch again, use the phone's hotspot with both the watch and the PC's
+    Wi-Fi joined to it, then `adb pair` / `adb connect`. Normally it shouldn't be needed: since 2026-12-04 the
+    watch accepts updates sent from the phone app (**Send to watch**). The phone also works over USB.
   - There's also an emulator (Pixel 10). It can't reach the real bike or watch; use the simulated bike.
   - Long-running or network shell commands (e.g. `git push`) sometimes time out in the foreground; run
     them with `runInBackground` and wait on the session.
