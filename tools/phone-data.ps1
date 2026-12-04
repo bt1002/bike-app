@@ -70,7 +70,9 @@ else {
         $sub = Split-Path -Leaf (Split-Path -Parent $item.FullName)   # files or shared_prefs
         $rel = "$sub/$($item.Name)"
         # Streamed into the app's own folder (no temp file the app might not be allowed to read).
-        cmd /c "`"$adb`" $dev exec-in run-as $pkg sh -c 'cat > $rel' < `"$($item.FullName)`""
+        # The phone-side command is in double quotes: cmd.exe doesn't treat single quotes as quoting, so
+        # without them it takes the '>' as its own redirect and nothing reaches the phone.
+        cmd /c "`"$adb`" $dev exec-in `"run-as $pkg sh -c 'cat > $rel'`" < `"$($item.FullName)`""
         if ($LASTEXITCODE -ne 0) { throw "Couldn't restore $rel" }
         Write-Host "Restored $rel"
     }
