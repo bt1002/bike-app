@@ -1,0 +1,71 @@
+name: Build APK
+
+# Builds the phone and watch apps on every push, runs the unit tests, and on main replaces the
+# "latest" release with the new APKs. The app's update check reads that release.
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: MerachRide
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # No Gradle wrapper in the repo: use the version the project is pinned to.
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10.2"
+
+      - name: Unit tests
+        run: gradle :app:testDebugUnitTest --no-daemon --stacktrace
+
+      - name: Build phone and watch APKs
+        run: gradle :app:assembleDebug :wear:assembleDebug --no-daemon --stacktrace
+
+      - name: Collect APKs
+        run: |
+          mkdir -p ../out
+          cp app/build/outputs/apk/debug/app-debug.apk ../out/MerachRide.apk
+          cp wear/build/outputs/apk/debug/wear-debug.apk ../out/MerachRide-watch.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MerachRide-apks
+          path: out/*.apk
+
+      - name: Publish to the "latest" release
+        if: github.ref == 'refs/heads/main'
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest out/MerachRide.apk out/MerachRide-watch.apk \
+            --title "MerachRide (latest build)" \
+            --notes "versionCode: ${GITHUB_RUN_NUMBER} (built from ${GITHUB_SHA::7})
+
+          On your phone, tap **MerachRide.apk** below to download and install it, or use **Check for updates** in the app (ⓘ at the top of the Ride tab).
+
+          **MerachRide-watch.apk** is the Pixel Watch app; install it from a PC with \`adb -s <watch> install -r MerachRide-watch.apk\`."
+      - name: Upload test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: MerachRide/app/build/reports/tests/

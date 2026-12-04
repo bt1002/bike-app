@@ -7,6 +7,7 @@ import app.merachride.history.RideRecord
 import app.merachride.history.RideTracker
 import app.merachride.workout.Workout
 import app.merachride.workout.WorkoutCodec
+import app.merachride.update.AppUpdater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -41,6 +42,10 @@ class MerachRideApp : Application() {
     lateinit var watchLink: WatchLink
         private set
 
+    /** Updates from the "latest" GitHub release (see .github/workflows/build-apk.yml). */
+    lateinit var updater: AppUpdater
+        private set
+
     override fun onCreate() {
         super.onCreate()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -61,6 +66,8 @@ class MerachRideApp : Application() {
         rideTracker = RideTracker(scope, session, heartRate, rideHistory)
         watchLink = WatchLink(this, scope, heartRate, session::log)
         followBikeForHeartRate(scope)
+        updater = AppUpdater(this, scope)
+        updater.check(quiet = true) // Once per app start; the connect screen shows it if there's an update.
     }
 
     /**

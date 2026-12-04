@@ -52,6 +52,7 @@ fun MainScreen(app: MerachRideApp) {
                 heartRate = app.heartRate,
                 watchLink = app.watchLink,
                 history = app.rideHistory,
+                updater = app.updater,
                 onChooseWorkout = { tab = Tab.Workouts },
                 modifier = m,
             )

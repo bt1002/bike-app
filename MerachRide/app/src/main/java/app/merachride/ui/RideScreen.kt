@@ -79,6 +79,7 @@ import app.merachride.protocol.FtmsProtocol
 import app.merachride.workout.Workout
 import app.merachride.workout.WorkoutEngine
 import app.merachride.workout.WorkoutState
+import app.merachride.update.AppUpdater
 import kotlin.math.roundToInt
 
 /**
@@ -93,6 +94,7 @@ fun RideScreen(
     heartRate: HeartRateMonitor,
     watchLink: WatchLink,
     history: JsonFileStore<RideRecord>,
+    updater: AppUpdater,
     onChooseWorkout: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -144,7 +146,11 @@ fun RideScreen(
                 Modifier
                     .weight(1f)
                     .verticalScroll(rememberScrollState()),
-            ) { DevicePicker(session, heartRate) }
+            ) {
+                // Only while not riding: shows up when a newer build is on GitHub (checked at app start).
+                UpdateCard(updater, alwaysShow = false, modifier = Modifier.padding(bottom = 12.dp))
+                DevicePicker(session, heartRate)
+            }
         } else {
             val live: @Composable (Modifier) -> Unit = { m ->
                 LiveStats(
@@ -204,6 +210,7 @@ fun RideScreen(
                 )
                 TextButton(onClick = { showReport = true }) { Text("Report issue") }
             }
+            UpdateCard(updater, alwaysShow = true, modifier = Modifier.padding(horizontal = 16.dp))
             LazyColumn(
                 Modifier
                     .fillMaxWidth()

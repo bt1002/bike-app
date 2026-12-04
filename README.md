@@ -64,7 +64,30 @@ Tested on the bike (2026-11-14):
 | [`CLAUDE.md`](CLAUDE.md) | Notes for the AI coding assistant working on this repo |
 | [`screenshots/`](screenshots/) | `ride-tab.png` (shown above), plus nRF Connect captures of the bike's Bluetooth services |
 
-## Quick start
+## Install on your phone (no PC needed)
+
+1. On the phone, open **https://github.com/bt1002/bike-app/releases/tag/latest** and tap
+   **MerachRide.apk**. Allow your browser to install apps if Android asks.
+2. After that, the app finds new builds itself. GitHub rebuilds it on every push to `main`
+   ([`.github/workflows/build-apk.yml`](.github/workflows/build-apk.yml)), and the app checks at start
+   (an **Update** card on the Connect screen) or when you tap **Check for updates** under ⓘ.
+3. The watch app is on the same page (**MerachRide-watch.apk**); watches still need a PC to install it
+   (`adb install -r MerachRide-watch.apk`).
+
+Every build, from GitHub or from Android Studio, is signed with the same committed key
+(`MerachRide/keystore/debug.keystore`), so updates install over the app and keep your rides.
+
+**Switching from an older Android Studio build (once):** those were signed with your PC's own key, so
+Android won't update them. Back up, uninstall, install, restore, from a PC with the phone connected:
+
+```powershell
+.\tools\phone-data.ps1 backup        # rides, workouts and settings → %USERPROFILE%\MerachRide-backup
+adb uninstall app.merachride
+# install MerachRide.apk from the latest release (above)
+.\tools\phone-data.ps1 restore
+```
+
+## Build it yourself
 
 1. Clone the repo and open the `MerachRide` folder in Android Studio.
 2. Connect an Android phone (8.0 or later) over USB or Wireless debugging, and press **Run**.

@@ -29,6 +29,13 @@ lights, level offset) has been checked in the emulator with the simulated bike b
 
 Unit tests: right-click `app/src/test` → **Run Tests**, or Gradle task `app:testDebugUnitTest`.
 
+**Builds on GitHub:** every push builds both apps and runs the unit tests
+(`.github/workflows/build-apk.yml`); pushes to `main` also replace the
+[`latest` release](https://github.com/bt1002/bike-app/releases/tag/latest), which the app's updater reads.
+Both modules sign with `keystore/debug.keystore`, and GitHub builds get `versionCode` = the run number,
+so they're always newer than a local build (version 1). To put a local build on a phone that has a GitHub
+build, allow the downgrade: `adb install -r -d app/build/outputs/apk/debug/app-debug.apk`.
+
 ### Watch app (optional, Pixel Watch)
 
 The `wear` module is a small Wear OS app that reads heart rate on the watch and sends it to the phone app,

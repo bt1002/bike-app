@@ -15,8 +15,23 @@ android {
         applicationId = "app.merachride"
         minSdk = 30 // Wear OS 3
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        // GitHub Actions sets GITHUB_RUN_NUMBER, so every cloud build has a higher version than the last
+        // and the in-app updater can tell it's newer. Local builds are version 1.
+        val build = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+        versionCode = build
+        versionName = "1.$build"
+    }
+
+    // One fixed key, committed (keystore/debug.keystore), for every build: GitHub's, and Android Studio's
+    // on any PC. Updates then install over the old version and keep the rides, and the phone and watch
+    // apps match, which the Wear OS Data Layer requires. It's a debug key for a personal app.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = rootProject.file("keystore/debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
     }
 
     buildTypes {
