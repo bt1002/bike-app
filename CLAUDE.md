@@ -71,7 +71,8 @@ Read `MerachRide/HANDOFF.md` first. It has the current status, the discovery log
   `WorkoutCodec` (`workouts.json`) and `WorkoutImport` (merge an imported file by id).
 - `history/`: `RideRecorder` (pure: ride stats from 1 Hz samples, handles bike counter restarts),
   `RideTracker` (ride start/finish/save, Main thread), `RideCodec` (`rides.json`) and `PaceTarget`
-  (speed/HR target from the last 5 rides of the same workout, matched by `Workout.key`).
+  (speed/HR target from the last 5 rides of the same workout, matched by `Workout.key`), and `RideTypes`
+  (History tab's filter chips: All / Free ride / each workout by key, or by name for older rides).
 - `data/`: `MiniJson` (dependency-free JSON, so save formats are JVM-testable) and `JsonFileStore`
   (StateFlow list saved with `AtomicFile`).
 - `report/IssueReport.kt`: pure builder for the "Report issue" link (GitHub new-issue URL with description,

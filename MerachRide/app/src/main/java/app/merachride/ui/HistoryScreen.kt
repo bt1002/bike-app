@@ -10,12 +10,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,16 +37,26 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.merachride.data.JsonFileStore
 import app.merachride.history.RideRecord
+import app.merachride.history.RideTypes
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 private val DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE d MMM yyyy · HH:mm")
 
-/** Saved rides, newest first, with all-time totals at the top. Tap a ride for details. */
+/**
+ * Saved rides, newest first, with totals at the top. Chips filter by type (free ride, or a workout); the
+ * totals follow the filter. Tap a ride for details.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistoryScreen(store: JsonFileStore<RideRecord>, modifier: Modifier = Modifier) {
-    val rides by store.items.collectAsStateWithLifecycle()
+    val allRides by store.items.collectAsStateWithLifecycle()
+    val options = remember(allRides) { RideTypes.options(allRides) }
+    var selectedType by rememberSaveable { mutableStateOf(RideTypes.ALL) }
+    // Back to All if the selected type's rides were all deleted.
+    val type = selectedType.takeIf { id -> options.any { it.id == id } } ?: RideTypes.ALL
+    val rides = remember(allRides, type) { RideTypes.filter(allRides, type) }
     var expanded by remember { mutableStateOf<String?>(null) }
     var confirmDelete by remember { mutableStateOf<RideRecord?>(null) }
     var confirmReset by remember { mutableStateOf(false) }
@@ -55,9 +69,26 @@ fun HistoryScreen(store: JsonFileStore<RideRecord>, modifier: Modifier = Modifie
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("History", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                if (rides.isNotEmpty()) {
+                if (allRides.isNotEmpty()) {
                     TextButton(onClick = { confirmReset = true }) {
                         Text("Reset history", color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            }
+        }
+        // Only worth showing when there's more than one type to choose from.
+        if (options.size > 2) {
+            item {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(options, key = { it.id }) { o ->
+                        FilterChip(
+                            selected = o.id == type,
+                            onClick = {
+                                selectedType = o.id
+                                expanded = null
+                            },
+                            label = { Text("${o.label} · ${o.count}") },
+                        )
                     }
                 }
             }
@@ -86,7 +117,7 @@ fun HistoryScreen(store: JsonFileStore<RideRecord>, modifier: Modifier = Modifie
     if (confirmReset) {
         AlertDialog(
             onDismissRequest = { confirmReset = false },
-            title = { Text("Delete all ${rides.size} rides?") },
+            title = { Text("Delete all ${allRides.size} rides?") },
             text = {
                 Text(
                     "This clears your ride history, totals and the pace targets that come from past rides. " +
@@ -96,6 +127,7 @@ fun HistoryScreen(store: JsonFileStore<RideRecord>, modifier: Modifier = Modifie
             confirmButton = {
                 TextButton(onClick = {
                     store.update { emptyList() }
+                    selectedType = RideTypes.ALL
                     expanded = null
                     confirmReset = false
                 }) { Text("Delete all", color = MaterialTheme.colorScheme.error) }
