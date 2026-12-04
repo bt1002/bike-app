@@ -29,6 +29,76 @@ object WatchProtocol {
     /** Opens the watch app (its activity has an intent filter for this URI). */
     const val START_URI = "merachride://heartrate/start"
 
+    // ---- Watch app updates, sent from the phone (update/WatchUpdater ↔ wear/UpdateListenerService) ----
+
+    /** Phone → watch: "which version are you?" No payload. */
+    const val PATH_VERSION_REQUEST = "/merachride/version/request"
+
+    /** Watch → phone: the watch app's versionCode, as ASCII digits. */
+    const val PATH_VERSION = "/merachride/version/reply"
+
+    /** Phone → watch: a Data Layer channel carrying MerachRide-watch.apk. */
+    const val PATH_APK = "/merachride/apk"
+
+    /** Watch → phone: how the update is going ([ApkStatus]). Not under [PATH_APK], so the watch's
+     * listener for that path doesn't get its own messages. */
+    const val PATH_APK_STATUS = "/merachride/apkstatus"
+
+    fun encodeVersion(versionCode: Long): ByteArray = versionCode.toString().toByteArray(Charsets.US_ASCII)
+
+    fun decodeVersion(payload: ByteArray?): Long? {
+        if (payload == null || payload.isEmpty() || payload.size > 19) return null
+        return String(payload, Charsets.US_ASCII).toLongOrNull()?.takeIf { it > 0 }
+    }
+
+    /** What the watch says about an update it was sent. */
+    data class ApkStatus(val kind: Kind, val detail: String? = null) {
+        enum class Kind {
+            /** The APK arrived and checks out; a notification on the watch asks to install it. */
+            READY,
+            /** Installing; Android may ask to confirm on the watch. */
+            INSTALLING,
+            /** "Install unknown apps" isn't allowed for MerachRide on the watch yet. */
+            NEEDS_PERMISSION,
+            /** Not installed: [detail] says why (wrong app, not newer, transfer broken…). */
+            REJECTED,
+            /** Install failed: [detail] has Android's message. */
+            FAILED,
+        }
+
+        fun encode(): ByteArray = (kind.name + (detail?.let { ":$it" } ?: "")).toByteArray(Charsets.UTF_8)
+
+        companion object {
+            fun decode(payload: ByteArray?): ApkStatus? {
+                if (payload == null || payload.isEmpty()) return null
+                val text = String(payload, Charsets.UTF_8)
+                val name = text.substringBefore(':')
+                val kind = Kind.entries.firstOrNull { it.name == name } ?: return null
+                val detail = text.substringAfter(':', "").ifEmpty { null }
+                return ApkStatus(kind, detail)
+            }
+        }
+    }
+
+    /**
+     * Why the watch should refuse an APK it was sent, or null if it's fine: it must be this app, newer
+     * than what's installed, and signed with the same key (Android would refuse a different key anyway,
+     * but this says so plainly).
+     */
+    fun apkProblem(
+        apkPackage: String?,
+        ourPackage: String,
+        apkVersion: Long?,
+        installedVersion: Long,
+        sameSigner: Boolean,
+    ): String? = when {
+        apkPackage == null || apkVersion == null -> "the file isn't a readable app"
+        apkPackage != ourPackage -> "it's a different app ($apkPackage)"
+        apkVersion <= installedVersion -> "version $apkVersion isn't newer than the installed $installedVersion"
+        !sameSigner -> "it's signed with a different key"
+        else -> null
+    }
+
     const val PING_INTERVAL_MS = 30_000L
     const val WATCH_TIMEOUT_MS = 3 * 60_000L
 

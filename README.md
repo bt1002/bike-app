@@ -71,8 +71,9 @@ Tested on the bike (2026-11-14):
 2. After that, the app finds new builds itself. GitHub rebuilds it on every push to `main`
    ([`.github/workflows/build-apk.yml`](.github/workflows/build-apk.yml)), and the app checks at start
    (an **Update** card on the Connect screen) or when you tap **Check for updates** under ⓘ.
-3. The watch app is on the same page (**MerachRide-watch.apk**); watches still need a PC to install it
-   (`adb install -r MerachRide-watch.apk`).
+3. The **watch app** updates through the phone: when the phone app finds a newer build, the ⓘ sheet (and
+   the Connect screen) offers **Send to watch**; the watch then shows a notification, tap it to install.
+   Only its first install needs a PC (below).
 
 Every build, from GitHub or from Android Studio, is signed with the same committed key
 (`MerachRide/keystore/debug.keystore`), so updates install over the app and keep your rides.
@@ -85,6 +86,11 @@ Android won't update them. Back up, uninstall, install, restore, from a PC with 
 adb uninstall app.merachride
 # install MerachRide.apk from the latest release (above)
 .\tools\phone-data.ps1 restore
+
+# Watch (connected over Wireless debugging; its serial from `adb devices`):
+adb -s <watch> uninstall app.merachride
+adb -s <watch> install MerachRide-watch.apk      # from the same release
+adb -s <watch> shell appops set app.merachride REQUEST_INSTALL_PACKAGES allow   # lets later updates install
 ```
 
 ## Build it yourself

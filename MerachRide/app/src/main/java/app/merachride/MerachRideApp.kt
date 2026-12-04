@@ -5,15 +5,17 @@ import app.merachride.data.JsonFileStore
 import app.merachride.history.RideCodec
 import app.merachride.history.RideRecord
 import app.merachride.history.RideTracker
+import app.merachride.update.AppUpdater
+import app.merachride.update.WatchUpdater
 import app.merachride.workout.Workout
 import app.merachride.workout.WorkoutCodec
-import app.merachride.update.AppUpdater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.io.File
@@ -46,6 +48,10 @@ class MerachRideApp : Application() {
     lateinit var updater: AppUpdater
         private set
 
+    /** Sends watch app updates from the same release to the watch. */
+    lateinit var watchUpdater: WatchUpdater
+        private set
+
     override fun onCreate() {
         super.onCreate()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -67,6 +73,9 @@ class MerachRideApp : Application() {
         watchLink = WatchLink(this, scope, heartRate, session::log)
         followBikeForHeartRate(scope)
         updater = AppUpdater(this, scope)
+        watchUpdater = WatchUpdater(this, scope)
+        // Whenever a release is found, also ask the watch app whether it's behind.
+        scope.launch { updater.latest.filterNotNull().collect { watchUpdater.refresh(it) } }
         updater.check(quiet = true) // Once per app start; the connect screen shows it if there's an update.
     }
 

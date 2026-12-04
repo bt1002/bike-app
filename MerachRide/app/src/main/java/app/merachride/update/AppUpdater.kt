@@ -44,6 +44,10 @@ class AppUpdater(private val app: Context, private val scope: CoroutineScope) {
     private val _state = MutableStateFlow<State>(State.Idle)
     val state: StateFlow<State> = _state.asStateFlow()
 
+    private val _latest = MutableStateFlow<LatestRelease?>(null)
+    /** The release found by the last successful check (also used for the watch app's update). */
+    val latest: StateFlow<LatestRelease?> = _latest.asStateFlow()
+
     private var job: Job? = null
 
     /** This copy's versionCode: 1 for builds from Android Studio, the run number for GitHub builds. */
@@ -69,6 +73,7 @@ class AppUpdater(private val app: Context, private val scope: CoroutineScope) {
             if (!quiet) _state.value = State.Checking
             _state.value = try {
                 val release = withContext(Dispatchers.IO) { LatestRelease.parse(httpGetText(LatestRelease.API_URL)) }
+                _latest.value = release
                 if (release.isNewerThan(installedVersionCode)) State.Available(release) else State.UpToDate
             } catch (e: Exception) {
                 Log.w(TAG, "Update check failed", e)

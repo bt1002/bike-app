@@ -53,6 +53,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WatchUpdates.cleanUp(this) // Drop an update APK that's now installed (or no longer usable).
         setContent {
             WatchScreen(
                 onStart = { force -> startOrAsk(force) },

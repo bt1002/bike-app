@@ -47,6 +47,15 @@ class LatestReleaseTest {
     }
 
     @Test
+    fun alsoReadsTheWatchApk() {
+        val r = LatestRelease.parse(release(notes, bothApks))
+        assertEquals("https://github.com/bt1002/bike-app/releases/download/latest/MerachRide-watch.apk", r.watchApkUrl)
+        assertEquals(4_100_000L, r.watchApkSize)
+        val phoneOnly = bothApks.replace("MerachRide-watch.apk", "notes.txt")
+        assertEquals(null, LatestRelease.parse(release(notes, phoneOnly)).watchApkUrl)
+    }
+
+    @Test
     fun picksThePhoneApkNotTheWatchOne() {
         val r = LatestRelease.parse(release(notes, bothApks))
         assertFalse(r.apkUrl.contains("watch"))

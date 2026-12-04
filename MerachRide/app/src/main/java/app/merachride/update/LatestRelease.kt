@@ -16,6 +16,9 @@ data class LatestRelease(
     val apkSize: Long,
     /** Short commit id it was built from, if the notes say. */
     val commit: String?,
+    /** Download link of the watch app's APK (same versionCode), or null if the release has none. */
+    val watchApkUrl: String? = null,
+    val watchApkSize: Long = 0L,
 ) {
     fun isNewerThan(installedVersionCode: Long): Boolean = versionCode > installedVersionCode
 
@@ -24,6 +27,7 @@ data class LatestRelease(
         const val API_URL = "https://api.github.com/repos/$REPO/releases/tags/latest"
         const val PAGE_URL = "https://github.com/$REPO/releases/tag/latest"
         const val APK_NAME = "MerachRide.apk"
+        const val WATCH_APK_NAME = "MerachRide-watch.apk"
 
         /** Reads GitHub's release JSON. Throws [IllegalArgumentException] with a readable message if it's not usable. */
         fun parse(json: String): LatestRelease {
@@ -39,7 +43,15 @@ data class LatestRelease(
             val url = apk["browser_download_url"] as? String
                 ?: throw IllegalArgumentException("$APK_NAME has no download link")
             val size = (apk["size"] as? Number)?.toLong() ?: 0L
-            return LatestRelease(version, url, size, commit)
+            val watch = assets.firstOrNull { it["name"] == WATCH_APK_NAME }
+            return LatestRelease(
+                versionCode = version,
+                apkUrl = url,
+                apkSize = size,
+                commit = commit,
+                watchApkUrl = watch?.get("browser_download_url") as? String,
+                watchApkSize = (watch?.get("size") as? Number)?.toLong() ?: 0L,
+            )
         }
     }
 }

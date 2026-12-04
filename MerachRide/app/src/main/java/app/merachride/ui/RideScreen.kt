@@ -80,6 +80,7 @@ import app.merachride.workout.Workout
 import app.merachride.workout.WorkoutEngine
 import app.merachride.workout.WorkoutState
 import app.merachride.update.AppUpdater
+import app.merachride.update.WatchUpdater
 import kotlin.math.roundToInt
 
 /**
@@ -95,6 +96,7 @@ fun RideScreen(
     watchLink: WatchLink,
     history: JsonFileStore<RideRecord>,
     updater: AppUpdater,
+    watchUpdater: WatchUpdater,
     onChooseWorkout: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -149,6 +151,7 @@ fun RideScreen(
             ) {
                 // Only while not riding: shows up when a newer build is on GitHub (checked at app start).
                 UpdateCard(updater, alwaysShow = false, modifier = Modifier.padding(bottom = 12.dp))
+                WatchUpdateCard(watchUpdater, alwaysShow = false, modifier = Modifier.padding(bottom = 12.dp))
                 DevicePicker(session, heartRate)
             }
         } else {
@@ -211,6 +214,7 @@ fun RideScreen(
                 TextButton(onClick = { showReport = true }) { Text("Report issue") }
             }
             UpdateCard(updater, alwaysShow = true, modifier = Modifier.padding(horizontal = 16.dp))
+            WatchUpdateCard(watchUpdater, alwaysShow = true, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
             LazyColumn(
                 Modifier
                     .fillMaxWidth()

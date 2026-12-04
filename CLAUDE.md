@@ -100,7 +100,13 @@ Read `MerachRide/HANDOFF.md` first. It has the current status, the discovery log
   `adb install -r -d` for local builds over a GitHub one). Check a push's build with
   `gh api repos/bt1002/bike-app/actions/runs` and fix failures; that's the first real compile of code
   written in a session without Android Studio. `tools/phone-data.ps1 backup|restore` moves the app's data
-  over `adb run-as` (needed once, for the switch from the PC's own debug key).
+  over `adb run-as` (needed once, for the switch from the PC's own debug key). **Watch updates go through the
+  phone:** `update/WatchUpdater` asks the watch its version (`PATH_VERSION_REQUEST`/`PATH_VERSION`), downloads
+  `MerachRide-watch.apk` from the same release and streams it over a Data Layer channel (`PATH_APK`);
+  `wear/UpdateListenerService` checks it (`WatchProtocol.apkProblem`: same package, newer, same signer), posts
+  an "Update ready" notification → `wear/UpdateActivity` installs (PackageInstaller, `WatchInstallReceiver`) and
+  reports back on `PATH_APK_STATUS`. The watch needs "install unknown apps" for MerachRide, usually hidden on
+  Wear OS: `adb shell appops set app.merachride REQUEST_INSTALL_PACKAGES allow` once.
 - **README screenshot:** `screenshots/ride-tab.png`, shown at the top of the root README. For now it's a
   mockup rendered from `tools/mockups/ride-tab.html` (412 dp wide, 2× scale, e.g. headless Chrome
   `--window-size=412,915 --force-device-scale-factor=2 --screenshot`). When the Ride tab changes, update it:
