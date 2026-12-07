@@ -81,5 +81,6 @@ object FtmsProtocol {
         }
     }
 
+    const val STATUS_STARTED = 0x04
     const val STATUS_CONTROL_LOST = 0xFF
 }

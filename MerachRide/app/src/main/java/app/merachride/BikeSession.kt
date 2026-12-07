@@ -519,6 +519,10 @@ class BikeSession(
     private fun onStatus(bytes: ByteArray) {
         FtmsProtocol.describeStatus(bytes)?.let { log("Bike: $it") }
         val op = bytes.firstOrNull()?.toInt()?.and(0xFF)
+        if (op == FtmsProtocol.STATUS_STARTED) {
+            // The bike may drop its level as it starts; don't take that as the rider's change (issue #4).
+            manualChange.onBikeResumed(SystemClock.elapsedRealtime())
+        }
         if (op == FtmsProtocol.STATUS_CONTROL_LOST && _state.value is ConnState.Ready) {
             scope.launch {
                 val r = sendCommand(FtmsProtocol.requestControl())

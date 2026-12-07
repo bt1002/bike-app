@@ -8,14 +8,19 @@ package app.merachride.protocol
  * except within [settleMs] of an app command, because the bike's report lags behind a command
  * and would otherwise look like a manual change.
  */
-class ManualChangeDetector(private val settleMs: Long = 3_000L) {
+class ManualChangeDetector(
+    private val settleMs: Long = 3_000L,
+    private val resumeSettleMs: Long = 5_000L,
+) {
     private var lastCommandAtMs: Long? = null
+    private var lastResumeAtMs: Long? = null
     private var lastReported: Int? = null
     /** True if [lastReported] first arrived while an app command was settling. */
     private var arrivedWhileSettling = false
 
     fun reset() {
         lastCommandAtMs = null
+        lastResumeAtMs = null
         lastReported = null
         arrivedWhileSettling = false
     }
@@ -25,13 +30,32 @@ class ManualChangeDetector(private val settleMs: Long = 3_000L) {
         lastCommandAtMs = nowMs
     }
 
+    /**
+     * Call when the bike reports Started/resumed (Fitness Machine Status `04`). The S29 can drop back to
+     * level 1 (or its old level) as it starts, and that isn't the rider's choice: issue #4's log (2026-12-07)
+     * shows raw 1 right after "Started/resumed", 3 s after the app sent level 8, which was then taken
+     * as a button press and shifted the workout by -7. For [resumeSettleMs] after a resume, a new level is
+     * treated like a lagging report: not followed, and [shouldResend] sends the target again once it
+     * settles. UNVERIFIED on the bike: assumes the status arrives before (or with) the dropped level, as in
+     * that log.
+     */
+    fun onBikeResumed(nowMs: Long) {
+        lastResumeAtMs = nowMs
+    }
+
+    private fun settling(nowMs: Long): Boolean {
+        val sentAt = lastCommandAtMs
+        val resumedAt = lastResumeAtMs
+        return (sentAt != null && nowMs - sentAt < settleMs) ||
+            (resumedAt != null && nowMs - resumedAt < resumeSettleMs)
+    }
+
     /** Returns the level the rider set on the bike, or null if this report isn't a manual change. */
     fun onReported(level: Int?, target: Int?, nowMs: Long): Int? {
         val previous = lastReported
         lastReported = level
         if (level == null || level == previous) return null
-        val sentAt = lastCommandAtMs
-        if (sentAt != null && nowMs - sentAt < settleMs) {
+        if (settling(nowMs)) {
             arrivedWhileSettling = true
             return null
         }
@@ -50,8 +74,7 @@ class ManualChangeDetector(private val settleMs: Long = 3_000L) {
     fun shouldResend(target: Int?, nowMs: Long): Boolean {
         val level = lastReported
         if (!arrivedWhileSettling || level == null || target == null) return false
-        val sentAt = lastCommandAtMs
-        if (sentAt != null && nowMs - sentAt < settleMs) return false
+        if (settling(nowMs)) return false
         arrivedWhileSettling = false
         return level != target
     }

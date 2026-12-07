@@ -76,8 +76,9 @@ fun HistoryScreen(store: JsonFileStore<RideRecord>, modifier: Modifier = Modifie
                 }
             }
         }
-        // Only worth showing when there's more than one type to choose from.
-        if (options.size > 2) {
+        // Shown whenever there are rides, even with only one type, so the filter is always where you
+        // expect it (issue #4: hiding it until there were two types looked like it was missing).
+        if (allRides.isNotEmpty()) {
             item {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(options, key = { it.id }) { o ->

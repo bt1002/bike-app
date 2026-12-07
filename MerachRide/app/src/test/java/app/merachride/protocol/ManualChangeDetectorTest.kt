@@ -90,4 +90,24 @@ class ManualChangeDetectorTest {
         assertEquals(15, d.onReported(15, 16, 24_000))
         assertFalse(d.shouldResend(16, 25_000))
     }
+
+    @Test
+    fun levelDropAsTheBikeStartsIsNotARiderChange() {
+        // Issue #4 log: level 8 sent, 3 s later "Started/resumed" and the bike reports level 1.
+        val d = ManualChangeDetector(settleMs = 3_000, resumeSettleMs = 5_000)
+        d.onCommandSent(59_000)
+        d.onReported(8, 8, 60_000)
+        d.onBikeResumed(62_000)
+        assertNull(d.onReported(1, 8, 62_100))
+        assertFalse(d.shouldResend(8, 64_000)) // Still settling after the resume.
+        assertTrue(d.shouldResend(8, 67_200)) // Settled at 1: send level 8 again.
+    }
+
+    @Test
+    fun buttonPressWellAfterResumeIsFollowed() {
+        val d = ManualChangeDetector(settleMs = 3_000, resumeSettleMs = 5_000)
+        d.onReported(8, 8, 10_000)
+        d.onBikeResumed(20_000)
+        assertEquals(9, d.onReported(9, 8, 26_000))
+    }
 }
