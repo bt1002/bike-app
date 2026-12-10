@@ -5,7 +5,7 @@ body{width:412px;background:#FEF7FF;font-family:Roboto,"Noto Sans",Arial,sans-se
 .page{padding:4px 16px 16px;display:flex;flex-direction:column;gap:10px}
 .sv{background:#E7E0EC;border-radius:16px}
 .lbl{font-size:12px;color:#49454F;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.big{font-size:34px;font-weight:700;line-height:1.08;white-space:nowrap}
+.big{font-size:26px;font-weight:700;line-height:1.08;white-space:nowrap}
 .btn{font-size:14px;font-weight:500;padding:10px 18px;border-radius:20px;border:1px solid #79747E;color:#6750A4;background:transparent}
 .pg{display:grid;grid-template-columns:1.1fr 1fr 1fr 1.3fr;align-items:center;row-gap:4px}
 .ps{font-size:11px;color:#49454F}
@@ -24,10 +24,11 @@ body{width:412px;background:#FEF7FF;font-family:Roboto,"Noto Sans",Arial,sans-se
 <span style="font-size:14px;font-weight:500;color:#6750A4">Disconnect</span>
 </div>
 
-<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">
-<div class="sv" style="padding:10px"><div class="lbl">Power · W</div><div class="big">172</div></div>
-<div class="sv" style="padding:10px"><div class="lbl">Speed · mph</div><div class="big">14.1<span style="font-size:22px;color:#B3261E"> ▼</span></div></div>
-<div class="sv" style="padding:10px"><div class="lbl">Heart rate · bpm</div><div class="big">141</div></div>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">
+<div class="sv" style="padding:10px 8px"><div class="lbl">Power · W</div><div class="big">172</div></div>
+<div class="sv" style="padding:10px 8px"><div class="lbl">Speed · mph</div><div class="big">14.1</div></div>
+<div class="sv" style="padding:10px 8px"><div class="lbl">Avg · mph</div><div class="big">14.2<span style="font-size:16px;color:#B3261E"> ▼</span></div></div>
+<div class="sv" style="padding:10px 8px"><div class="lbl">HR · bpm</div><div class="big">141</div></div>
 </div>
 
 <div style="background:#EADDFF;border-radius:16px;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;color:#21005D">

@@ -87,7 +87,7 @@ Read `MerachRide/HANDOFF.md` first. It has the current status, the discovery log
   logic; its power/speed/kcal formulas are made up, and it proves nothing about the real Bluetooth link.
 - `MerachRideApp.kt`: creates the app-wide singletons (session, workout store, ride history, ride tracker).
 - `service/RideService.kt`: foreground service that keeps the process alive during a ride.
-- `ui/`: Compose screens. `MainScreen` has Ride / Workouts / History tabs (no navigation library).
+- `ui/`: Compose screens. Ride tab top row: Power, Speed, Avg speed (with the pace arrow) and HR. `MainScreen` has Ride / Workouts / History tabs (no navigation library).
   Display units are **imperial** (mph, miles) via `ui/Units.kt`; everything stored or calculated stays metric.
   The Ride tab is tight in portrait: when adding to it, check on the Pixel 10 emulator that the workout
   card's profile chart and Start/Skip/End buttons still fit.

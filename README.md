@@ -12,8 +12,8 @@ importing workouts from the web builder. Ramps, pace targets, history numbers an
 checked in the emulator with a simulated bike, not yet on a ride. See
 [`MerachRide/HANDOFF.md`](MerachRide/HANDOFF.md) for details.
 
-<p align="center"><img src="screenshots/ride-tab.png" alt="The Ride tab mid-workout: power, speed and heart rate across the top, the level control, pace against your past rides, and the 8 / 12 Ramps workout counting down to the next level change" width="300"></p>
-<p align="center"><sub>Ride tab, 2026-11-19. A mockup drawn from the layout code (<a href="tools/mockups/ride-tab.html"><code>tools/mockups/ride-tab.html</code></a>), not yet a real screenshot.</sub></p>
+<p align="center"><img src="screenshots/ride-tab.png" alt="The Ride tab mid-workout: power, speed, average speed and heart rate across the top, the level control, pace against your past rides, and the 8 / 12 Ramps workout counting down to the next level change" width="300"></p>
+<p align="center"><sub>Ride tab, 2026-12-10. A mockup drawn from the layout code (<a href="tools/mockups/ride-tab.html"><code>tools/mockups/ride-tab.html</code></a>), not yet a real screenshot.</sub></p>
 
 ## Why
 

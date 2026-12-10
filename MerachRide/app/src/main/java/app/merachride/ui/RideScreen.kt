@@ -163,6 +163,7 @@ fun RideScreen(
                     levelEnabled = state is ConnState.Ready,
                     onChangeLevel = session::changeLevel,
                     speedTrend = speedTrend(ride, paceTarget),
+                    avgSpeedKmh = ride?.avgSpeedKmh,
                     modifier = m,
                 )
             }
@@ -466,11 +467,13 @@ private fun LiveStats(
     levelEnabled: Boolean,
     onChangeLevel: (Int) -> Unit,
     speedTrend: PaceTarget.Trend?,
+    avgSpeedKmh: Double?,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        // Power, speed and heart rate across the top. Three fit only with the unit in the label, and
-        // "14.1 ▼" in a third of a phone's width needs the values at 34 sp (checked in a 412 dp render).
+        // Power, speed, average speed and heart rate across the top. Four fit in a 412 dp phone only with
+        // short labels, the unit in the label and the values at 26 sp. UNVERIFIED on the phone: checked in
+        // the HTML mockup only (tools/mockups/ride-tab.html).
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             BigMetric("Power", data.powerW?.toString(), "W", Modifier.weight(1f), valueSize = TOP_VALUE_SIZE, unitInLabel = true)
             BigMetric(
@@ -480,11 +483,19 @@ private fun LiveStats(
                 Modifier.weight(1f),
                 valueSize = TOP_VALUE_SIZE,
                 unitInLabel = true,
-                // This ride's average speed against the target, as in the pace panel.
-                trailing = speedTrend?.let { t -> { TrendArrow(t, coloured = true, style = MaterialTheme.typography.titleLarge) } },
             )
             BigMetric(
-                "Heart rate",
+                "Avg",
+                avgSpeedKmh?.let(Units::speed),
+                Units.SPEED,
+                Modifier.weight(1f),
+                valueSize = TOP_VALUE_SIZE,
+                unitInLabel = true,
+                // This ride's average speed against the target, as in the pace panel.
+                trailing = speedTrend?.let { t -> { TrendArrow(t, coloured = true, style = MaterialTheme.typography.titleMedium) } },
+            )
+            BigMetric(
+                "HR",
                 data.heartRateBpm?.takeIf { it > 0 }?.toString(),
                 "bpm",
                 Modifier.weight(1f),
@@ -513,7 +524,7 @@ private fun BigMetric(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     Surface(modifier, shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
-        Column(Modifier.padding(horizontal = if (unitInLabel) 10.dp else 16.dp, vertical = 10.dp)) {
+        Column(Modifier.padding(horizontal = if (unitInLabel) 8.dp else 16.dp, vertical = 10.dp)) {
             Text(
                 if (unitInLabel) "$label · $unit" else label,
                 style = if (unitInLabel) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
@@ -522,7 +533,14 @@ private fun BigMetric(
                 overflow = TextOverflow.Ellipsis,
             )
             Row(verticalAlignment = Alignment.Bottom) {
-                Text(value ?: "–", fontSize = valueSize, fontWeight = FontWeight.Bold, lineHeight = valueSize * 1.08f)
+                Text(
+                    value ?: "–",
+                    fontSize = valueSize,
+                    fontWeight = FontWeight.Bold,
+                    lineHeight = valueSize * 1.08f,
+                    maxLines = 1,
+                    softWrap = false,
+                )
                 if (value != null && trailing != null) {
                     Box(Modifier.padding(bottom = 4.dp)) { trailing() }
                 }
@@ -701,7 +719,7 @@ private fun speedTrend(ride: RideProgress?, target: PaceTarget?): PaceTarget.Tre
     if ((ride?.elapsedSec ?: 0) >= PACE_SETTLE_SEC) PaceTarget.trend(ride?.avgSpeedKmh, target?.avgSpeedKmh) else null
 
 private const val PACE_SETTLE_SEC = 30
-private val TOP_VALUE_SIZE = 34.sp
+private val TOP_VALUE_SIZE = 26.sp
 private val AHEAD_GREEN = Color(0xFF2E7D32)
 
 // ------------------------------------------------------------------ ride
