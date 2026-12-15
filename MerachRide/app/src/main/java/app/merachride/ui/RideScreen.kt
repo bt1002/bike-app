@@ -361,6 +361,7 @@ private fun DevicePicker(session: BikeSession, heartRate: HeartRateMonitor) {
     var scannedOnce by rememberSaveable { mutableStateOf(false) }
     val last = remember { session.lastDevice }
     val lastHr = remember { heartRate.savedDevice }
+    val gaveUp by session.gaveUp.collectAsStateWithLifecycle()
 
     /**
      * Connects the bike, plus the last heart rate monitor (e.g. the watch). With auto-reconnect on (the
@@ -393,6 +394,14 @@ private fun DevicePicker(session: BikeSession, heartRate: HeartRateMonitor) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Connect to your bike", style = MaterialTheme.typography.titleMedium)
+            if (gaveUp) {
+                Text(
+                    "Couldn't reach the bike for 3 minutes, so the app stopped trying. It may be asleep: " +
+                        "pedal to wake it, then connect.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
             Text(
                 "Close the Merach app first. The bike takes commands from one app at a time.",
                 style = MaterialTheme.typography.bodySmall,

@@ -21,6 +21,7 @@ import app.merachride.protocol.FtmsProtocol.ResultCode
 import app.merachride.protocol.FtmsUuids
 import app.merachride.protocol.IndoorBikeDataParser
 import app.merachride.protocol.ManualChangeDetector
+import app.merachride.protocol.RetryWindow
 import app.merachride.protocol.ResistanceScale
 import app.merachride.service.RideService
 import app.merachride.sim.BikeSimulator
@@ -75,6 +76,10 @@ class BikeSession(
 
     private val _state = MutableStateFlow<ConnState>(ConnState.Idle)
     val state: StateFlow<ConnState> = _state.asStateFlow()
+
+    /** True after the app stopped trying because the bike couldn't be reached (issue #5). */
+    private val _gaveUp = MutableStateFlow(false)
+    val gaveUp: StateFlow<Boolean> = _gaveUp.asStateFlow()
 
     private val _data = MutableStateFlow(BikeData())
     override val data: StateFlow<BikeData> = _data.asStateFlow()
@@ -344,14 +349,18 @@ class BikeSession(
         lastConnectedAddress = address
         ContextCompat.startForegroundService(app, Intent(app, RideService::class.java))
 
+        _gaveUp.value = false
+        log("Connect tapped") // Only the Connect button gets here (issue #5: to tell taps from reconnects).
         sessionJob = scope.launch {
             var attempt = 0
+            val retry = RetryWindow(RETRY_LIMIT_MS)
             while (isActive) {
                 attempt++
                 _state.value = ConnState.Connecting(name, attempt)
                 log(if (attempt == 1) "Connecting to ${name ?: address}" else "Reconnect attempt $attempt")
                 if (setUp(address)) {
                     attempt = 0
+                    retry.onSuccess()
                     _state.value = ConnState.Ready(name)
                     resumeWorkoutIfPausedByDrop()
                     lastBikeDataAt = 0L
@@ -362,6 +371,15 @@ class BikeSession(
                     // Leave Ready right away so the UI and setResistanceLevel() don't act on a dead link during the backoff.
                     _state.value = ConnState.Connecting(name, 1)
                     pauseWorkoutForDrop()
+                }
+                if (retry.onFailure(SystemClock.elapsedRealtime())) {
+                    // The bike is asleep or off. Stop instead of retrying forever (issue #5: 15 tries in 6 min).
+                    log("Bike not found for ${RETRY_LIMIT_MS / 60_000} min; stopped trying")
+                    withContext(Dispatchers.Main) {
+                        disconnect()
+                        _gaveUp.value = true
+                    }
+                    return@launch
                 }
                 delay(1_000L + attempt.coerceAtMost(5) * 2_000L)
             }
@@ -407,6 +425,7 @@ class BikeSession(
     }
 
     fun disconnect() {
+        _gaveUp.value = false
         sessionJob?.cancel()
         sessionJob = null
         stopSimulator()
@@ -547,6 +566,8 @@ class BikeSession(
         const val KEY_NAME = "name"
         const val SCAN_DURATION_MS = 15_000L
         const val QUIET_LOG_MS = 60_000L
+        /** Stop reconnecting after this long without reaching the bike (issue #5). */
+        const val RETRY_LIMIT_MS = 3 * 60_000L
         const val COMMAND_TIMEOUT_MS = 3_000L
         const val MAX_LOG_LINES = 100
         val TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss")
